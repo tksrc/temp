@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-Offline heuristic PAN-OS CLI set-format security assessment (v1.0).
+Offline heuristic PAN-OS CLI set-format security assessment (v1.0.1).
 .EXAMPLE
 .\Invoke-PaloAltoSecurityAssessment.ps1 -ConfigPath .\firewall.txt -OutputPath .\SecurityAssessment -ExternalZone untrust
 .NOTES
@@ -121,41 +121,41 @@ if (!$stats.Set) { throw 'No CLI set commands detected. Supply a standalone fire
 if (Select-String -LiteralPath $inputFile.FullName -Pattern '^\s*(delete|move|rename|clone|override|revert|edit|commit|load|set\s+system\s+setting\s+target-vsys)\b' -Quiet) { throw 'Command history or target-vsys changes detected. Supply a single full set-format snapshot.' }
 # Rule catalogue. Risk is a proposed review priority, not a CVSS score.
 $catalog = [ordered]@{}
-function Define($Id,$Domain,$Title,$Risk,$Fix) { $catalog[$Id]=[pscustomobject]@{Id=$Id;Domain=$Domain;Title=$Title;Risk=$Risk;Recommendation=$Fix} }
-Define 'PA-MGT-001' 'Management' 'Disable HTTP management' 'High' 'Use HTTPS and restricted management access.'
-Define 'PA-MGT-002' 'Management' 'Disable Telnet management' 'High' 'Use SSH and restricted management access.'
-Define 'PA-MGT-003' 'Management' 'Management source restrictions' 'High' 'Restrict permitted source addresses and verify upstream ACLs.'
-Define 'PA-MGT-004' 'Management' 'SNMP configuration review' 'Medium' 'Confirm SNMPv3 authPriv, source restrictions and monitoring need.'
-Define 'PA-MGT-005' 'Management' 'Interface management HTTP and Telnet' 'High' 'Disable insecure services on management profiles; verify attachment and exposure.'
-Define 'PA-MGT-006' 'Management' 'Interface management permitted IPs' 'High' 'Restrict source addresses on profiles providing administrative access.'
-Define 'PA-POL-001' 'Policy' 'Broad allow rule' 'High' 'Restrict source, destination, applications and services to business requirements.'
-Define 'PA-POL-002' 'Policy' 'Application any' 'Medium' 'Use application-specific rules; validate dependencies.'
-Define 'PA-POL-003' 'Policy' 'Service any' 'Medium' 'Use application-default or justified restricted services.'
-Define 'PA-POL-004' 'Policy' 'Wildcard security zone' 'Medium' 'Use explicit zones where possible; review rule purpose.'
-Define 'PA-POL-005' 'Policy' 'Rule description' 'Low' 'Record business purpose, owner and change reference.'
-Define 'PA-POL-006' 'Policy' 'Disabled rule hygiene' 'Low' 'Review disabled rules with their owners before removal.'
-Define 'PA-POL-007' 'Policy' 'External zone broad source' 'High' 'Validate exposure, source restrictions and approved exceptions.'
-Define 'PA-THR-001' 'Threat prevention' 'Security profile attachment' 'High' 'Verify appropriate security profiles or a profile group on allow rules.'
-Define 'PA-THR-002' 'Threat prevention' 'Core threat profile coverage' 'High' 'Validate antivirus, anti-spyware and vulnerability protection, including group definitions and licensing.'
-Define 'PA-LOG-001' 'Logging' 'Session end logging' 'Medium' 'Enable session-end logging unless an approved exception exists.'
-Define 'PA-LOG-002' 'Logging' 'Log forwarding profile' 'Medium' 'Verify forwarding to central logging and retention.'
-Define 'PA-LOG-003' 'Logging' 'Default rule logging' 'Medium' 'Review intrazone-default and interzone-default logging and central forwarding.'
-Define 'PA-ZON-001' 'Segmentation' 'Zone protection profile' 'Medium' 'Assess zone protection and tune protections for the zone.'
-Define 'PA-NAT-001' 'NAT' 'Broad destination NAT source' 'High' 'Validate published services, source restrictions, security policy and actual exposure.'
-Define 'PA-VPN-001' 'VPN' 'IKEv1 permitted' 'Medium' 'Prefer IKEv2 where peer compatibility and policy permit.'
-Define 'PA-VPN-002' 'VPN' 'Legacy encryption algorithms' 'High' 'Review crypto profiles for DES, 3DES or null encryption; migrate safely.'
-Define 'PA-VPN-003' 'VPN' 'Legacy hash algorithms' 'Medium' 'Review MD5 and SHA-1 in accordance with cryptographic policy.'
-Define 'PA-VPN-004' 'VPN' 'Weak DH groups' 'High' 'Review DH groups 1, 2 and 5; agree stronger groups with peers.'
-Define 'PA-UPD-001' 'Updates' 'Content update action' 'High' 'Confirm approved automatic download-and-install schedule and successful update history.'
-Define 'PA-UPD-002' 'Updates' 'Content update recurrence' 'Medium' 'Review update frequency, licensing and successful installation history.'
-Define 'PA-HA-001' 'Resilience' 'High availability' 'Medium' 'Confirm availability requirements and operational failover testing.'
-Define 'PA-OPS-001' 'Operational evidence' 'Panorama policy inheritance' 'High' 'Obtain effective pushed policy and template configuration.'
-Define 'PA-OPS-002' 'Operational evidence' 'Administrator MFA and RBAC' 'High' 'Review administrator roles, authentication and MFA evidence.'
-Define 'PA-OPS-003' 'Operational evidence' 'Software lifecycle and vulnerabilities' 'High' 'Obtain exact running version and compare with vendor advisories and support lifecycle.'
-Define 'PA-OPS-004' 'Operational evidence' 'Rule hit counts and shadowing' 'Medium' 'Collect rule usage, effective ordered policies and object resolution.'
-Define 'PA-OPS-005' 'Operational evidence' 'Backup and restore' 'Medium' 'Verify encrypted backups and restore tests.'
-Define 'PA-OPS-006' 'Operational evidence' 'Decryption coverage' 'Medium' 'Review effective SSL decryption, exclusions, certificates and legal requirements.'
-Define 'PA-OPS-007' 'Operational evidence' 'GlobalProtect and remote access' 'High' 'Review portals, gateways, authentication, MFA, HIP and exposure.'
+function Register-AssessmentCheck($Id,$Domain,$Title,$Risk,$Fix) { $catalog[$Id]=[pscustomobject]@{Id=$Id;Domain=$Domain;Title=$Title;Risk=$Risk;Recommendation=$Fix} }
+Register-AssessmentCheck 'PA-MGT-001' 'Management' 'Disable HTTP management' 'High' 'Use HTTPS and restricted management access.'
+Register-AssessmentCheck 'PA-MGT-002' 'Management' 'Disable Telnet management' 'High' 'Use SSH and restricted management access.'
+Register-AssessmentCheck 'PA-MGT-003' 'Management' 'Management source restrictions' 'High' 'Restrict permitted source addresses and verify upstream ACLs.'
+Register-AssessmentCheck 'PA-MGT-004' 'Management' 'SNMP configuration review' 'Medium' 'Confirm SNMPv3 authPriv, source restrictions and monitoring need.'
+Register-AssessmentCheck 'PA-MGT-005' 'Management' 'Interface management HTTP and Telnet' 'High' 'Disable insecure services on management profiles; verify attachment and exposure.'
+Register-AssessmentCheck 'PA-MGT-006' 'Management' 'Interface management permitted IPs' 'High' 'Restrict source addresses on profiles providing administrative access.'
+Register-AssessmentCheck 'PA-POL-001' 'Policy' 'Broad allow rule' 'High' 'Restrict source, destination, applications and services to business requirements.'
+Register-AssessmentCheck 'PA-POL-002' 'Policy' 'Application any' 'Medium' 'Use application-specific rules; validate dependencies.'
+Register-AssessmentCheck 'PA-POL-003' 'Policy' 'Service any' 'Medium' 'Use application-default or justified restricted services.'
+Register-AssessmentCheck 'PA-POL-004' 'Policy' 'Wildcard security zone' 'Medium' 'Use explicit zones where possible; review rule purpose.'
+Register-AssessmentCheck 'PA-POL-005' 'Policy' 'Rule description' 'Low' 'Record business purpose, owner and change reference.'
+Register-AssessmentCheck 'PA-POL-006' 'Policy' 'Disabled rule hygiene' 'Low' 'Review disabled rules with their owners before removal.'
+Register-AssessmentCheck 'PA-POL-007' 'Policy' 'External zone broad source' 'High' 'Validate exposure, source restrictions and approved exceptions.'
+Register-AssessmentCheck 'PA-THR-001' 'Threat prevention' 'Security profile attachment' 'High' 'Verify appropriate security profiles or a profile group on allow rules.'
+Register-AssessmentCheck 'PA-THR-002' 'Threat prevention' 'Core threat profile coverage' 'High' 'Validate antivirus, anti-spyware and vulnerability protection, including group definitions and licensing.'
+Register-AssessmentCheck 'PA-LOG-001' 'Logging' 'Session end logging' 'Medium' 'Enable session-end logging unless an approved exception exists.'
+Register-AssessmentCheck 'PA-LOG-002' 'Logging' 'Log forwarding profile' 'Medium' 'Verify forwarding to central logging and retention.'
+Register-AssessmentCheck 'PA-LOG-003' 'Logging' 'Default rule logging' 'Medium' 'Review intrazone-default and interzone-default logging and central forwarding.'
+Register-AssessmentCheck 'PA-ZON-001' 'Segmentation' 'Zone protection profile' 'Medium' 'Assess zone protection and tune protections for the zone.'
+Register-AssessmentCheck 'PA-NAT-001' 'NAT' 'Broad destination NAT source' 'High' 'Validate published services, source restrictions, security policy and actual exposure.'
+Register-AssessmentCheck 'PA-VPN-001' 'VPN' 'IKEv1 permitted' 'Medium' 'Prefer IKEv2 where peer compatibility and policy permit.'
+Register-AssessmentCheck 'PA-VPN-002' 'VPN' 'Legacy encryption algorithms' 'High' 'Review crypto profiles for DES, 3DES or null encryption; migrate safely.'
+Register-AssessmentCheck 'PA-VPN-003' 'VPN' 'Legacy hash algorithms' 'Medium' 'Review MD5 and SHA-1 in accordance with cryptographic policy.'
+Register-AssessmentCheck 'PA-VPN-004' 'VPN' 'Weak DH groups' 'High' 'Review DH groups 1, 2 and 5; agree stronger groups with peers.'
+Register-AssessmentCheck 'PA-UPD-001' 'Updates' 'Content update action' 'High' 'Confirm approved automatic download-and-install schedule and successful update history.'
+Register-AssessmentCheck 'PA-UPD-002' 'Updates' 'Content update recurrence' 'Medium' 'Review update frequency, licensing and successful installation history.'
+Register-AssessmentCheck 'PA-HA-001' 'Resilience' 'High availability' 'Medium' 'Confirm availability requirements and operational failover testing.'
+Register-AssessmentCheck 'PA-OPS-001' 'Operational evidence' 'Panorama policy inheritance' 'High' 'Obtain effective pushed policy and template configuration.'
+Register-AssessmentCheck 'PA-OPS-002' 'Operational evidence' 'Administrator MFA and RBAC' 'High' 'Review administrator roles, authentication and MFA evidence.'
+Register-AssessmentCheck 'PA-OPS-003' 'Operational evidence' 'Software lifecycle and vulnerabilities' 'High' 'Obtain exact running version and compare with vendor advisories and support lifecycle.'
+Register-AssessmentCheck 'PA-OPS-004' 'Operational evidence' 'Rule hit counts and shadowing' 'Medium' 'Collect rule usage, effective ordered policies and object resolution.'
+Register-AssessmentCheck 'PA-OPS-005' 'Operational evidence' 'Backup and restore' 'Medium' 'Verify encrypted backups and restore tests.'
+Register-AssessmentCheck 'PA-OPS-006' 'Operational evidence' 'Decryption coverage' 'Medium' 'Review effective SSL decryption, exclusions, certificates and legal requirements.'
+Register-AssessmentCheck 'PA-OPS-007' 'Operational evidence' 'GlobalProtect and remote access' 'High' 'Review portals, gateways, authentication, MFA, HIP and exposure.'
 function Emit($Id,$Entity,$Outcome,$Evidence,[string[]]$Keys) {
     $c=$catalog[$Id]
     $results.Add([pscustomobject][ordered]@{CheckId=$Id;Domain=$c.Domain;Check=$c.Title;Scope=$Entity.Scope;Type=$Entity.Kind;Target=$Entity.Name;Outcome=$Outcome;Priority=$c.Risk;Evidence=$Evidence;SourceLines=(EvidenceLines $Entity $Keys);Recommendation=$c.Recommendation})
@@ -279,7 +279,7 @@ if (!$nodes.Count) { $graph.Add('    empty["No supported allow rule zone pairs o
 $graph.ToArray() | Set-Content -LiteralPath (Join-Path $root 'zone-policy.mmd') -Encoding UTF8
 @('# Observed zone policy relationships','','Configured allows only. No rule-order, negation, routing or effective reachability analysis. any is a wildcard. Unscoped rules are kept separate from named vsys.','','```mermaid')+$graph.ToArray()+@('```') | Set-Content -LiteralPath (Join-Path $root 'zone-policy.md') -Encoding UTF8
 $md=New-Object 'System.Collections.Generic.List[string]'
-$md.Add('# PAN-OS security assessment'); $md.Add(''); $md.Add('Baseline version: 1.0'); $md.Add('Input SHA256: '+(Get-FileHash -LiteralPath $inputFile.FullName -Algorithm SHA256).Hash); $md.Add('Generated UTC: '+[DateTime]::UtcNow.ToString('u')); $md.Add(''); $md.Add('## Outcomes'); $md.Add('| Outcome | Instances |'); $md.Add('|---|---:|')
+$md.Add('# PAN-OS security assessment'); $md.Add(''); $md.Add('Baseline version: 1.0.1'); $md.Add('Input SHA256: '+(Get-FileHash -LiteralPath $inputFile.FullName -Algorithm SHA256).Hash); $md.Add('Generated UTC: '+[DateTime]::UtcNow.ToString('u')); $md.Add(''); $md.Add('## Outcomes'); $md.Add('| Outcome | Instances |'); $md.Add('|---|---:|')
 foreach ($s in @('PASS','FAIL','REVIEW','NOT ASSESSED','NOT APPLICABLE')) { $md.Add("| $s | $(@($results | Where-Object Outcome -eq $s).Count) |") }
 $md.Add(''); $md.Add('Counts represent check instances, not unique controls. No compliance score is calculated. PASS only refers to the narrow observed test.'); $md.Add(''); $md.Add('## Parser coverage'); $md.Add("- Set commands: $($stats.Set)"); $md.Add("- Mapped: $($stats.Mapped)"); $md.Add("- Other commands: $($stats.Other)"); $md.Add("- Malformed: $($stats.Malformed)"); $md.Add("- Non-set lines: $($stats.NonSet)"); $md.Add('Unmapped lines may be valid but outside this baseline. Source line numbers are physical text-file lines.'); $md.Add(''); $md.Add('## Review files'); $md.Add('- [Check catalogue](check-catalog.csv)'); $md.Add('- [All assessment results](assessment-results.csv)'); if ($findings.Count) { $md.Add('- [Findings and review candidates](findings.csv)') }; if ($coverage.Count) { $md.Add('- [Parser coverage](parser-coverage.csv)') }; $md.Add('- [Zone policy diagram](zone-policy.md)'); $md.Add(''); $md.Add('## Limitations'); $md.Add('Local CLI set snapshot only. No live connection, effective policy reconstruction, default inference, profile quality assessment, Panorama inheritance, object expansion, rule-order or runtime verification. Missing settings are review items, not automatic failures. Device and profile references are not proof of exposure. Explicitly verify source export completeness, firmware, licences and business context. The output contains sensitive rule and zone names; keep it restricted.'); $md.Add(''); $md.Add('## Baseline references'); $md.Add('- https://docs.paloaltonetworks.com/best-practices/security-policy-best-practices/security-policy-best-practices/deploy-security-policy-best-practices/security-policy-rule-best-practices'); $md.Add('- https://docs.paloaltonetworks.com/ngfw/networking/configure-interfaces/use-interface-management-profiles-to-restrict-access'); $md.Add('- https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ike-crypto-profiles'); $md.Add('Local heuristic baseline, not an official Palo Alto BPA or CIS benchmark implementation.')
 $md.ToArray() | Set-Content -LiteralPath (Join-Path $root 'README.md') -Encoding UTF8
